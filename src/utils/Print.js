@@ -461,7 +461,7 @@ const Print = (() => {
       if (bankInfo && bankInfo.cuentas && Array.isArray(bankInfo.cuentas)) {
         for (let cta of bankInfo.cuentas) {
           if (cta.titular) {
-            await printLine(`Tit: ${cta.titular}`);
+            await printLine(cta.titular);
           }
           await printLine(`Ban: ${cta.banco || ''}`);
           await printLine(`Cta: ${cta.cuenta || ''}`);

@@ -578,9 +578,14 @@ const Print = (() => {
     await BEP.printerAlign(alignment === 'left' ? ALIGN.LEFT : ALIGN.CENTER);
   }
 
+  // La impresora térmica no reconoce acentos ni ñ (salían caracteres raros): León → Leon.
+  function quitarAcentos(text) {
+    return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
   async function printLine(text) {
     await alignText('left');
-    await BEP.printText(`${text}\n\r`, {});
+    await BEP.printText(`${quitarAcentos(text)}\n\r`, {});
   }
 
   async function hashesSeparator() {

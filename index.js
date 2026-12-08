@@ -11,6 +11,10 @@ import App from './App';
 import {name as appName} from './app.json';
 import {AuthProvider} from './src/context/AuthContext';
 import {initStorage} from './src/utils/Storage';
+import {registrarEventosSegundoPlano} from './src/utils/AvisosLocales';
+
+// Toques en la notificación local con la app en segundo plano (sesión 146)
+registrarEventosSegundoPlano();
 
 export default function Main() {
   const [storageReady, setStorageReady] = useState(false);

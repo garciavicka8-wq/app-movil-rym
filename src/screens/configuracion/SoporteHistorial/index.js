@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
 import {View, StyleSheet, Text, FlatList, RefreshControl} from 'react-native';
 import {
   Appbar,
@@ -8,7 +8,7 @@ import {
   Portal,
   ActivityIndicator,
 } from 'react-native-paper';
-import {useNavigation, useFocusEffect} from '@react-navigation/native';
+import {useNavigation, useFocusEffect, useRoute} from '@react-navigation/native';
 import CustomStatusBar from '../../../components/CustomStatusBar';
 import {Colors, Moment, Money, Storage} from '../../../utils';
 import {misSolicitudesSoporteApi} from '../../../services/soporte';
@@ -25,25 +25,52 @@ const ESTADOS = {
   rechazada: {label: 'Rechazada', color: '#EF4444'},
 };
 
+const tieneRetiro = item =>
+  item.tipo === 'diferencia_premio' &&
+  item.estado === 'resuelta' &&
+  !!item.respuesta_payload;
+
 export default function SoporteHistorial() {
   const navigation = useNavigation();
+  const route = useRoute();
+  const listRef = useRef(null);
   const [solicitudes, setSolicitudes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [seleccionada, setSeleccionada] = useState(null);
+  const [destacada, setDestacada] = useState(null);
+
+  // Al llegar desde la notificación (sesión 146): params.solicitudId (+ t para
+  // que tocar otra notificación con la pantalla ya abierta vuelva a cargar).
+  const solicitudId = route.params?.solicitudId;
+  const toque = route.params?.t;
 
   const fetchSolicitudes = useCallback(async () => {
     try {
       const usuario = Storage.getUser();
-      const data = await misSolicitudesSoporteApi(usuario.usuario);
-      setSolicitudes(data || []);
+      const data = (await misSolicitudesSoporteApi(usuario.usuario)) || [];
+      setSolicitudes(data);
+      if (solicitudId) {
+        const index = data.findIndex(s => Number(s.id) === Number(solicitudId));
+        if (index >= 0) {
+          setDestacada(data[index].id);
+          if (tieneRetiro(data[index])) {
+            setSeleccionada(data[index]);
+          }
+          setTimeout(() => {
+            listRef.current?.scrollToIndex({index, viewPosition: 0, animated: true});
+          }, 300);
+        }
+        // Una sola vez por toque: al volver a la pantalla no se reabre
+        navigation.setParams({solicitudId: undefined, t: undefined});
+      }
     } catch (error) {
       // Silencioso: la pantalla solo muestra "sin solicitudes" si falla
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [solicitudId, toque, navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -57,11 +84,7 @@ export default function SoporteHistorial() {
   };
 
   const handlePress = item => {
-    if (
-      item.tipo === 'diferencia_premio' &&
-      item.estado === 'resuelta' &&
-      item.respuesta_payload
-    ) {
+    if (tieneRetiro(item)) {
       setSeleccionada(item);
     }
   };
@@ -72,7 +95,9 @@ export default function SoporteHistorial() {
       color: '#94A3B8',
     };
     return (
-      <Card style={styles.card} onPress={() => handlePress(item)}>
+      <Card
+        style={[styles.card, item.id === destacada && styles.cardDestacada]}
+        onPress={() => handlePress(item)}>
         <Card.Content>
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle}>
@@ -87,7 +112,9 @@ export default function SoporteHistorial() {
           {item.detalle ? (
             <Text style={styles.cardDetalle}>"{item.detalle}"</Text>
           ) : null}
-          {item.respuesta && item.tipo === 'insumos' ? (
+          {/* Respuesta del admin en todas (antes solo insumos: el motivo de un
+              rechazo de diferencia de premio no se veía) */}
+          {item.respuesta ? (
             <Text style={styles.cardRespuesta}>
               Respuesta: {item.respuesta}
             </Text>
@@ -126,8 +153,12 @@ export default function SoporteHistorial() {
       ) : (
         <FlatList
           data={solicitudes}
+          ref={listRef}
           keyExtractor={item => String(item.id)}
           renderItem={renderItem}
+          onScrollToIndexFailed={({index, averageItemLength}) => {
+            listRef.current?.scrollToOffset({offset: index * averageItemLength, animated: true});
+          }}
           contentContainerStyle={styles.listContainer}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
@@ -211,6 +242,11 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: 12,
     borderRadius: 16,
+  },
+  // La solicitud a la que llevó la notificación
+  cardDestacada: {
+    borderWidth: 2,
+    borderColor: Colors.primary,
   },
   cardHeader: {
     flexDirection: 'row',

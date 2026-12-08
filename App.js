@@ -27,6 +27,7 @@ import {useAuthContext} from './src/context/AuthContext';
 import Notificaciones from './src/screens/notificaciones';
 import {NotificationUtils} from './src/utils';
 import AppUpdater from './src/components/AppUpdater';
+import {navigationRef, escucharToques, atenderPendiente} from './src/utils/AvisosLocales';
 import {Snackbar} from 'react-native-paper';
 
 const Stack = createStackNavigator();
@@ -42,6 +43,8 @@ export default function App() {
   useEffect(() => {
     initApp();
     NotificationUtils.NotificationListener();
+    // Toques en la notificación local de los avisos (sesión 146)
+    const dejarDeEscucharToques = escucharToques();
     const sub = DeviceEventEmitter.addListener('NO_INTERNET', () => setSinInternet(true));
     const appStateSub = AppState.addEventListener('change', nextState => {
       appState.current = nextState;
@@ -49,6 +52,7 @@ export default function App() {
         if (hideTimer.current) clearTimeout(hideTimer.current);
         setObscured(true);
       } else {
+        atenderPendiente(); // toque en la notificación con la app en segundo plano
         // Espera 600ms antes de mostrar contenido para evitar flash al volver
         hideTimer.current = setTimeout(() => setObscured(false), 600);
       }
@@ -56,6 +60,7 @@ export default function App() {
     return () => {
       sub.remove();
       appStateSub.remove();
+      dejarDeEscucharToques();
       if (hideTimer.current) clearTimeout(hideTimer.current);
     };
   }, []);
@@ -114,7 +119,7 @@ export default function App() {
           }}
         />
       )}
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={atenderPendiente}>
       <Stack.Navigator
         screenOptions={{
           headerStyle: {

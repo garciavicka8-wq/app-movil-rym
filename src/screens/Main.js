@@ -13,6 +13,7 @@ import Icon from 'react-native-vector-icons/FontAwesome';
 import {useCredito} from '../hooks';
 import {useDispatch} from 'react-redux';
 import {initEcho, disconnectEcho} from '../utils/EchoClient';
+import {mostrarAviso, prepararAvisos} from '../utils/AvisosLocales';
 import {Storage} from '../utils';
 import {incrementUnreadCount, setUnreadCount} from '../features/notifications/notificationsSlice';
 import axios from 'axios';
@@ -46,6 +47,7 @@ export default function Main() {
 
     if (user && user.id) {
       fetchInitialUnreadCount(user);
+      prepararAvisos().catch(e => console.warn('[Main] prepararAvisos:', e?.message));
       echoInstance = initEcho();
       if (echoInstance) {
         // Escuchar al canal privado del usuario
@@ -54,6 +56,8 @@ export default function Main() {
           .listen('.notification.received', (notification) => {
             console.log("!!! Notificación recibida en tiempo real !!! ", notification);
             dispatch(incrementUnreadCount());
+            // Además, en la barra del teléfono; al tocarla abre la solicitud (sesión 146)
+            mostrarAviso(notification);
           });
       }
     }

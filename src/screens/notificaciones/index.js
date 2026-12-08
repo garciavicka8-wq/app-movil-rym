@@ -10,6 +10,7 @@ import CustomStatusBar from '../../components/CustomStatusBar';
 import {Appbar} from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import LoadingIndicator from '../../components/LoadingIndicator';
+import {destinoDeAviso} from '../../utils/AvisosLocales';
 
 export default function Notificaciones({navigation}) {
   const [notificaciones, setNotificaciones] = useState([]);
@@ -60,10 +61,22 @@ export default function Notificaciones({navigation}) {
     }
   };
 
+  // Avisos de soporte (data.solicitudId) abren la solicitud; los demás no hacen nada.
+  const abrir = item => {
+    const data = item.data?.data;
+    if (data?.solicitudId) {
+      const {pantalla, params} = destinoDeAviso(data);
+      navigation.navigate(pantalla, params);
+    }
+  };
+
   const renderItem = ({item}) => {
     const isUnread = item.read_at === null;
     return (
-      <TouchableOpacity activeOpacity={0.7} style={[styles.card, isUnread && styles.cardUnread]}>
+      <TouchableOpacity
+        activeOpacity={0.7}
+        style={[styles.card, isUnread && styles.cardUnread]}
+        onPress={() => abrir(item)}>
         <View style={styles.cardHeader}>
           <View style={[styles.iconContainer, isUnread && styles.iconContainerUnread]}>
             <Icon 

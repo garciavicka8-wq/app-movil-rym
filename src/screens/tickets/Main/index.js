@@ -13,12 +13,40 @@ import {APP_NAVIGATION} from '../../../constants';
 import CollapsedTotal from './components/CollapsedTotal';
 import {MENU_ITEMS} from './components/constants';
 import {useNavigation} from '@react-navigation/native';
+import {obtenerHabilitadoApi} from '../../../services/pronosticos';
+
+// Sección Pronósticos: solo aparece si la API la habilita (PRONOSTICOS_HABILITADO
+// y usuario con rol admin o dev). Para las agencias normales no existe.
+const PRONOSTICOS_ITEMS = [
+  {
+    text: 'Jugar Pronósticos',
+    buttonColor: 'rgba(199, 44, 51, 0.15)',
+    icon: 'clover',
+    iconColor: Colors.primary,
+    route: 'PRONOSTICOS_JUEGOS',
+  },
+  {
+    text: 'Mis boletos',
+    buttonColor: 'rgba(66, 142, 255, 0.15)',
+    icon: 'ticket-confirmation-outline',
+    iconColor: Colors.blue,
+    route: 'PRONOSTICOS_BOLETOS',
+  },
+];
 
 export default function Main() {
   const {registrosAlMomento} = useSelector(state => state.cliente);
   const navigation = useNavigation();
   const customNav = useCustomNavigation();
   const [userName, setUserName] = useState('');
+  const [pronosticos, setPronosticos] = useState(null);
+
+  useEffect(() => {
+    // Si falla (o la agencia no está habilitada) la sección simplemente no aparece
+    obtenerHabilitadoApi()
+      .then(respuesta => setPronosticos(respuesta?.habilitado ? respuesta : null))
+      .catch(() => setPronosticos(null));
+  }, []);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -94,6 +122,36 @@ export default function Main() {
             ))}
           </View>
         </View>
+
+        {pronosticos && (
+          <View style={styles.menuContainer}>
+            <View style={styles.menuTitleRow}>
+              <Text style={[styles.menuTitle, {marginBottom: 0}]}>Pronósticos</Text>
+              {pronosticos.simulado && (
+                <View style={styles.simulacionBadge}>
+                  <Text style={styles.simulacionBadgeText}>SIMULACIÓN</Text>
+                </View>
+              )}
+            </View>
+            <View style={styles.menuListCard}>
+              {PRONOSTICOS_ITEMS.map((item, index) => (
+                <TouchableWithoutFeedback
+                  key={item.route}
+                  onPress={() =>
+                    navigation.navigate(APP_NAVIGATION.SCREENS[item.route], {simulado: pronosticos.simulado})
+                  }>
+                  <View style={[styles.menuItem, index !== PRONOSTICOS_ITEMS.length - 1 && styles.menuItemBorder]}>
+                    <View style={[styles.menuItemIconBg, {backgroundColor: item.buttonColor}]}>
+                      <Icon name={item.icon} size={24} color={item.iconColor} />
+                    </View>
+                    <Text style={styles.menuItemText}>{item.text}</Text>
+                    <Icon name="chevron-right" size={20} color="#CBD5E1" />
+                  </View>
+                </TouchableWithoutFeedback>
+              ))}
+            </View>
+          </View>
+        )}
       </ScrollView>
 
       {footerVisible && <CollapsedTotal />}
@@ -185,6 +243,25 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: Colors.dark,
     marginBottom: 15,
+  },
+  menuTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  simulacionBadge: {
+    backgroundColor: '#FBBF24',
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginLeft: 10,
+  },
+  simulacionBadgeText: {
+    fontFamily: 'Inter',
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: Colors.dark,
+    letterSpacing: 1,
   },
   menuListCard: {
     backgroundColor: '#FFFFFF',

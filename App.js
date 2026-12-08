@@ -10,6 +10,10 @@ import {initStorage} from './src/utils/Storage';
 import Login from './src/screens/login';
 import Main from './src/screens/Main';
 import JugarTickets from './src/screens/tickets/JugarTickets';
+import PronosticosJuegos from './src/screens/pronosticos/Juegos';
+import PronosticosJugar from './src/screens/pronosticos/Jugar';
+import PronosticosBoletos from './src/screens/pronosticos/Boletos';
+import PronosticosBoleto from './src/screens/pronosticos/Boleto';
 import {APP_NAVIGATION} from './src/constants';
 import colors from './src/utils/Colors';
 import {Colors} from './src/utils';
@@ -153,6 +157,27 @@ export default function App() {
               options={{
                 headerTitle: 'Ticket Plus',
               }}
+            />
+            {/* PRONOSTICOS (cada pantalla dibuja su propio header) */}
+            <Stack.Screen
+              name={APP_NAVIGATION.SCREENS.PRONOSTICOS_JUEGOS}
+              component={PronosticosJuegos}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name={APP_NAVIGATION.SCREENS.PRONOSTICOS_JUGAR}
+              component={PronosticosJugar}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name={APP_NAVIGATION.SCREENS.PRONOSTICOS_BOLETOS}
+              component={PronosticosBoletos}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name={APP_NAVIGATION.SCREENS.PRONOSTICOS_BOLETO}
+              component={PronosticosBoleto}
+              options={{headerShown: false}}
             />
             {/* CONFIGURACION */}
             <Stack.Screen

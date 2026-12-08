@@ -14,6 +14,7 @@ import {
   MELATERR_LOGO,
   MELATERR_LOGO2,
   CHISPAZO_LOGO,
+  TRIS_LOGO,
 } from './LogosBase64';
 
 
@@ -47,6 +48,7 @@ export {
   MELATERR_LOGO,
   MELATERR_LOGO2,
   CHISPAZO_LOGO,
+  TRIS_LOGO,
   TKP_LOGO_URL,
   TXN,
   RYM_BASE_URL,

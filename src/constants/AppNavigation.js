@@ -22,6 +22,11 @@ const APP_NAVIGATION = {
     CANCELAR: 'Cancelar',
     REIMPRIMIR: 'Reimprimir',
     CANCELACION_SOLICITUD: 'CancelacionSolicitud',
+    // PRONOSTICOS (Melate, Chispazo, Tris)
+    PRONOSTICOS_JUEGOS: 'PronosticosJuegos',
+    PRONOSTICOS_JUGAR: 'PronosticosJugar',
+    PRONOSTICOS_BOLETOS: 'PronosticosBoletos',
+    PRONOSTICOS_BOLETO: 'PronosticosBoleto',
     // REPORTES
     REPORTES_MENU: 'ReportesMenu',
     COMPROBANTES: 'Comprobantes',

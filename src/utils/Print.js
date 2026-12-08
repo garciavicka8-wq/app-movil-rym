@@ -9,6 +9,8 @@ import {
 } from 'tp-react-native-bluetooth-printer';
 import {
   CHISPAZO_LOGO,
+  MELATERR_LOGO,
+  TRIS_LOGO,
   PRINT_TABLE,
   PRINT_TABLE_HEADER,
   TKP_LOGO_URL,
@@ -592,6 +594,136 @@ const Print = (() => {
     await BEP.printText('################################\n\r', {});
   }
 
+  // BOLETO DE PRONOSTICOS (Melate, Chispazo, Tris), con el formato que había
+  // quedado de prueba en test(): logo, sorteo/fecha, "SUS NUMEROS SON",
+  // jugadas A./B. con * (Revancha) y ** (Revancha + Revanchita), desglose por
+  // producto y total. Mientras la venta sea simulada lleva SIMULACION / SIN
+  // VALOR y no lleva QR (para que nadie lo escanee en Pagos/Cancelados de
+  // Ticket Plus). Numero y Terminal los dará el sistema oficial.
+  const LOGOS_PRONOSTICOS = {
+    Melate: MELATERR_LOGO,
+    Chispazo: CHISPAZO_LOGO,
+    Tris: TRIS_LOGO,
+  };
+
+  // La impresora no maneja acentos (mié → MIE)
+  const sinAcentos = texto =>
+    texto.replace(/[áéíóúÁÉÍÓÚ]/g, c => 'aeiouAEIOU'['áéíóúÁÉÍÓÚ'.indexOf(c)]);
+
+  const boletoPronosticos = async (boleto, isReimpresion = false) => {
+    const COL_SIZE = BEP.width58 / 8 / 3;
+    const SEPARADOR = '================================\n\r';
+
+    // LOGO
+    const logo = LOGOS_PRONOSTICOS[boleto.juego];
+    if (logo) {
+      await BEP.printPic(logo, {width: 300, left: 40});
+    } else {
+      await alignText('center');
+      await BEP.printText(`${boleto.juego.toUpperCase()}\n\r`, {widthtimes: 1, heigthtimes: 1});
+    }
+    await alignText('center');
+    if (boleto.simulado) {
+      await BEP.printText('*** SIMULACION ***\n\r', {});
+      await BEP.printText('*** SIN VALOR ***\n\r', {});
+    }
+    if (isReimpresion) {
+      await BEP.printText('*** REIMPRESION ***\n\r', {});
+    }
+
+    // SORTEO Y FECHA
+    await BEP.printColumn(
+      [COL_SIZE, COL_SIZE],
+      [ALIGN.LEFT, ALIGN.RIGHT],
+      [
+        `SORTEO ${boleto.numero_sorteo}`,
+        sinAcentos(Moment(boleto.fecha_sorteo).format('ddd MMM DD YYYY')).toUpperCase(),
+      ],
+      {},
+    );
+    await printLine('SUS NUMEROS SON:');
+    await alignText('center');
+    await BEP.printText(SEPARADOR, {});
+
+    // JUGADAS
+    const esTris = boleto.juego === 'Tris';
+    const grupos = [];
+    boleto.jugadas.forEach(jugada => {
+      const grupo = grupos.find(g => g.grupo === jugada.grupo);
+      if (grupo && !esTris) {
+        grupo.extras.push(jugada);
+      } else {
+        grupos.push({grupo: jugada.grupo, base: jugada, extras: []});
+      }
+    });
+    await alignText('left');
+    for (let i = 0; i < grupos.length; i++) {
+      const {base, extras} = grupos[i];
+      const letra = String.fromCharCode(65 + i);
+      const numeros = base.numeros.split(',').join(' ');
+      if (esTris) {
+        // modalidad sin el prefijo del combo ("combo-7:directa-5" → DIRECTA-5)
+        const modalidad = (base.modalidad || '').split(':').pop().toUpperCase();
+        await BEP.printText(`${letra}. ${numeros}  ${modalidad}\n\r`, {});
+      } else {
+        const asteriscos = extras.length === 2 ? '**' : extras.length === 1 ? ' *' : '  ';
+        await BEP.printText(`${letra}.${asteriscos} ${numeros}\n\r`, {});
+      }
+    }
+    await alignText('center');
+    await BEP.printText(SEPARADOR, {});
+
+    // LEYENDA DE EXTRAS
+    if (grupos.some(g => g.extras.length === 2)) {
+      await BEP.printText('** COMB. CON REVANCHA/REVANCHITA\n\r', {});
+    }
+    if (grupos.some(g => g.extras.length === 1)) {
+      await BEP.printText(' * COMB. CON REVANCHA\n\r', {});
+    }
+
+    // DESGLOSE POR PRODUCTO: "MELATE COMB:     2X $15 $30"
+    await alignText('left');
+    const desglose = [];
+    boleto.jugadas.forEach(jugada => {
+      const nombre = esTris
+        ? (jugada.modalidad || '').split(':')[0].toUpperCase()
+        : jugada.juego.toUpperCase();
+      let fila = desglose.find(d => d.nombre === nombre);
+      if (!fila) {
+        fila = {nombre, combinaciones: 0, grupos: new Set(), precio: jugada.precio_unitario, total: 0};
+        desglose.push(fila);
+      }
+      // Melate con más de 6 números = varias combinaciones (importe / precio)
+      fila.combinaciones += Math.round(jugada.importe / jugada.precio_unitario);
+      fila.grupos.add(jugada.grupo);
+      fila.total += Number(jugada.importe);
+    });
+    for (const fila of desglose) {
+      if (esTris) {
+        // Tris se paga por monto apostado, no por precio de combinación
+        const cantidad = fila.nombre.startsWith('COMBO') ? fila.grupos.size : fila.combinaciones;
+        await BEP.printText(`${`${fila.nombre}:`.padEnd(17)}${cantidad}X ${Money(fila.total)}\n\r`, {});
+      } else {
+        await BEP.printText(
+          `${`${fila.nombre} COMB:`.padEnd(17)}${fila.combinaciones}X ${Money(fila.precio)} ${Money(fila.total)}\n\r`,
+          {},
+        );
+      }
+    }
+    await BEP.printText(`Total: ${Money(boleto.total)}\n\r`, {});
+    await BEP.printText(`Folio: ${boleto.folio || '-'}\n\r`, {});
+    await BEP.printColumn(
+      [COL_SIZE, COL_SIZE],
+      [ALIGN.LEFT, ALIGN.RIGHT],
+      [
+        sinAcentos(Moment(boleto.fecha_venta).format('DD/MMM YYYY')).toUpperCase(),
+        Moment(boleto.fecha_venta).format('HH:mm:ss'),
+      ],
+      {},
+    );
+    await BEP.printText('\n\r\n\r\n\r', {});
+  };
+
   const qrTicket = async numeroBoleto => {
     try {
       await BEP.printText('\n\r', {});
@@ -613,6 +745,7 @@ const Print = (() => {
     paymentTicket,
     winningNumbers,
     qrTicket,
+    boletoPronosticos,
     test,
     pruebaImpresion,
   };

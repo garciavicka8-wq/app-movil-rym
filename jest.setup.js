@@ -9,13 +9,14 @@ jest.mock('react-redux', () => ({
   useDispatch: jest.fn(),
 }));
 
+// SDK web de firebase quitado en 4775504: mocks virtuales (el paquete ya no está instalado)
 jest.mock('firebase/app', () => {
   return {
     initializeApp: jest.fn(() => 'mockApp'),
     getApp: jest.fn(() => 'mockApp'),
     getApps: jest.fn(() => []),
   };
-});
+}, {virtual: true});
 
 jest.mock('firebase/database', () => ({
   getDatabase: jest.fn(() => ({app: {}})),
@@ -32,11 +33,11 @@ jest.mock('firebase/database', () => ({
   startAt: jest.fn(() => ({})),
   endAt: jest.fn(() => ({})),
   orderByKey: jest.fn(() => ({})),
-}));
+}), {virtual: true});
 
 jest.mock('firebase/storage', () => ({
   getStorage: jest.fn(() => ({})),
-}));
+}), {virtual: true});
 
 jest.mock('react-native-device-info', () => ({
   getDeviceName: jest.fn(() => ({})),

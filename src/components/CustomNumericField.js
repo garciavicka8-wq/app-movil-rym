@@ -85,6 +85,7 @@ const CustomNumericField = ({
             onChangeText={handleMaskChange}
             onBlur={onBlur}
             value={value}
+            placeholder={placeholder}
             placeholderTextColor="#94A3B8"
             editable={!disabled}
             style={styles.textInputMask}

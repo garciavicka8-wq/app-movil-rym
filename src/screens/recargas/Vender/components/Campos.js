@@ -276,7 +276,7 @@ export default function Campos({route}) {
       />
       <CustomNumericField
         type={isRecharge ? 'phone' : 'digits'}
-        placeholder={campoReferencia.nombre}
+        placeholder={`Confirma ${campoReferencia.nombre}`}
         inputRef={confirmarReferenciaRef}
         value={formik.values.confirmarReferencia}
         onChange={text => handleTextInputChange(text, 'confirmarReferencia')}

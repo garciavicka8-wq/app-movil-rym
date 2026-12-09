@@ -81,8 +81,8 @@ android {
         applicationId "com.rymapp2"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 112
-        versionName "8.2.6"
+        versionCode 113
+        versionName "8.2.7"
         missingDimensionStrategy 'react-native-camera', 'general'
         // APK especial para el cliente (verifica información con varios usuarios):
         // `gradlew assembleRelease -PpermitirCapturas=true` quita FLAG_SECURE.
